@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local database, uploads, and auth secret
+/data/
+
+# design-taste-frontend local history
+/.taste-skill/
