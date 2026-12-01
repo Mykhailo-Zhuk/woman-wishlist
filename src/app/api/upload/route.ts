@@ -30,7 +30,9 @@ export async function POST(request: Request) {
       return jsonBadRequest("Максимальний розмір зображення — 5 МБ");
     }
 
-    const uploadsDir = path.join(process.cwd(), "data", "uploads");
+    const uploadsDir = process.env.VERCEL
+      ? "/tmp/uploads"
+      : path.join(process.cwd(), "data", "uploads");
     fs.mkdirSync(uploadsDir, { recursive: true });
 
     const filename = `${crypto.randomUUID()}${ext}`;

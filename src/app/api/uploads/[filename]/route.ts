@@ -21,7 +21,10 @@ export async function GET(
     return NextResponse.json({ error: "Некоректне ім'я файлу" }, { status: 400 });
   }
 
-  const filePath = path.join(process.cwd(), "data", "uploads", filename);
+  const uploadsDir = process.env.VERCEL
+    ? "/tmp/uploads"
+    : path.join(process.cwd(), "data", "uploads");
+  const filePath = path.join(uploadsDir, filename);
   if (!fs.existsSync(filePath)) {
     return NextResponse.json({ error: "Файл не знайдено" }, { status: 404 });
   }

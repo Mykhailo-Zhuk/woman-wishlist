@@ -16,7 +16,9 @@ function getAuthSecret(): string {
     return cachedSecret;
   }
 
-  const secretPath = path.join(process.cwd(), "data", ".auth-secret");
+  const secretPath = process.env.VERCEL
+    ? "/tmp/.auth-secret"
+    : path.join(process.cwd(), "data", ".auth-secret");
   try {
     if (fs.existsSync(secretPath)) {
       const existing = fs.readFileSync(secretPath, "utf8").trim();

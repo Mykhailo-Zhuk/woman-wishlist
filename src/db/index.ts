@@ -70,8 +70,10 @@ export function createDatabase(dbPath?: string): {
   db: AppDatabase;
   sqlite: Database.Database;
 } {
-  const targetPath =
-    dbPath ?? process.env.DATABASE_PATH ?? path.join(process.cwd(), "data", "wishlist.db");
+  const defaultPath = process.env.VERCEL
+    ? "/tmp/wishlist.db"
+    : path.join(process.cwd(), "data", "wishlist.db");
+  const targetPath = dbPath ?? process.env.DATABASE_PATH ?? defaultPath;
 
   if (targetPath !== ":memory:") {
     fs.mkdirSync(path.dirname(targetPath), { recursive: true });
