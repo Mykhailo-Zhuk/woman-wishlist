@@ -21,7 +21,7 @@ export async function PATCH(
     }
 
     const db = getDb();
-    const gift = updateGiftStatusByGiver(db, shareToken, giftId, parsed.data);
+    const gift = await updateGiftStatusByGiver(db, shareToken, giftId, parsed.data);
     if (!gift) {
       return jsonNotFound("Подарунок або вішліст не знайдено");
     }

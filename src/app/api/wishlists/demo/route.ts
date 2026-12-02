@@ -5,7 +5,7 @@ import { getOrCreateDemoWishlist } from "@/lib/wishlist-service";
 export async function GET() {
   try {
     const db = getDb();
-    const wishlist = getOrCreateDemoWishlist(db);
+    const wishlist = await getOrCreateDemoWishlist(db);
     return jsonOk({
       editToken: wishlist.editToken,
       shareToken: wishlist.shareToken,

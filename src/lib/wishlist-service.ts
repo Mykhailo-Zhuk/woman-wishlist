@@ -47,6 +47,12 @@ function generateId(): string {
   return crypto.randomUUID();
 }
 
+function toPublicUser(user: User): PublicUser {
+  const { passwordHash: _removed, ...rest } = user;
+  void _removed;
+  return rest;
+}
+
 /**
  * Masks reserved gifts as "available" for the wishlist owner so the surprise
  * is preserved until the gift is actually marked as "gifted".
@@ -59,21 +65,15 @@ export function maskGiftForOwner(gift: Gift): OwnerGiftView {
   };
 }
 
-function toPublicUser(user: User): PublicUser {
-  const { passwordHash: _removed, ...rest } = user;
-  void _removed;
-  return rest;
-}
-
-export function registerUser(
+export async function registerUser(
   db: AppDatabase,
   input: RegisterInput
-): { user: PublicUser } | { error: "EMAIL_EXISTS" } {
-  const existing = db
+): Promise<{ user: PublicUser } | { error: "EMAIL_EXISTS" }> {
+  const [existing] = await db
     .select()
     .from(users)
     .where(eq(users.email, input.email))
-    .get();
+    .limit(1);
 
   if (existing) {
     return { error: "EMAIL_EXISTS" };
@@ -88,19 +88,19 @@ export function registerUser(
     createdAt: now,
   };
 
-  db.insert(users).values(user).run();
+  await db.insert(users).values(user);
   return { user: toPublicUser(user) };
 }
 
-export function loginUser(
+export async function loginUser(
   db: AppDatabase,
   input: LoginInput
-): PublicUser | null {
-  const user = db
+): Promise<PublicUser | null> {
+  const [user] = await db
     .select()
     .from(users)
     .where(eq(users.email, input.email))
-    .get();
+    .limit(1);
 
   if (!user) return null;
   if (!verifyPassword(input.password, user.passwordHash)) {
@@ -109,45 +109,49 @@ export function loginUser(
   return toPublicUser(user);
 }
 
-export function getUserById(
+export async function getUserById(
   db: AppDatabase,
   userId: string
-): PublicUser | null {
-  const user = db.select().from(users).where(eq(users.id, userId)).get();
+): Promise<PublicUser | null> {
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
   return user ? toPublicUser(user) : null;
 }
 
-export function getUserWishlists(
+export async function getUserWishlists(
   db: AppDatabase,
   userId: string
-): UserWishlistSummary[] {
-  const lists = db
+): Promise<UserWishlistSummary[]> {
+  const lists = await db
     .select()
     .from(wishlists)
     .where(eq(wishlists.userId, userId))
-    .orderBy(desc(wishlists.createdAt))
-    .all();
+    .orderBy(desc(wishlists.createdAt));
 
-  return lists.map((list) => {
-    const listGifts = db
-      .select({ status: gifts.status })
-      .from(gifts)
-      .where(eq(gifts.wishlistId, list.id))
-      .all();
+  return Promise.all(
+    lists.map(async (list) => {
+      const listGifts = await db
+        .select({ status: gifts.status })
+        .from(gifts)
+        .where(eq(gifts.wishlistId, list.id));
 
-    return {
-      ...list,
-      totalGifts: listGifts.length,
-      giftedCount: listGifts.filter((g) => g.status === "gifted").length,
-    };
-  });
+      return {
+        ...list,
+        totalGifts: listGifts.length,
+        giftedCount: listGifts.filter((g) => g.status === "gifted").length,
+      };
+    })
+  );
 }
 
-export function createWishlist(
+export async function createWishlist(
   db: AppDatabase,
   input: CreateWishlistInput,
   userId?: string | null
-): Wishlist {
+): Promise<Wishlist> {
   const now = Date.now();
   const wishlist: Wishlist = {
     id: generateId(),
@@ -161,28 +165,27 @@ export function createWishlist(
     createdAt: now,
   };
 
-  db.insert(wishlists).values(wishlist).run();
+  await db.insert(wishlists).values(wishlist);
   return wishlist;
 }
 
-export function getWishlistForOwner(
+export async function getWishlistForOwner(
   db: AppDatabase,
   editToken: string
-): OwnerWishlistView | null {
-  const wishlist = db
+): Promise<OwnerWishlistView | null> {
+  const [wishlist] = await db
     .select()
     .from(wishlists)
     .where(eq(wishlists.editToken, editToken))
-    .get();
+    .limit(1);
 
   if (!wishlist) return null;
 
-  const items = db
+  const items = await db
     .select()
     .from(gifts)
     .where(eq(gifts.wishlistId, wishlist.id))
-    .orderBy(desc(gifts.priority), desc(gifts.createdAt))
-    .all();
+    .orderBy(desc(gifts.priority), desc(gifts.createdAt));
 
   return {
     wishlist,
@@ -190,24 +193,23 @@ export function getWishlistForOwner(
   };
 }
 
-export function getWishlistForGiver(
+export async function getWishlistForGiver(
   db: AppDatabase,
   shareToken: string
-): GiverWishlistView | null {
-  const wishlist = db
+): Promise<GiverWishlistView | null> {
+  const [wishlist] = await db
     .select()
     .from(wishlists)
     .where(eq(wishlists.shareToken, shareToken))
-    .get();
+    .limit(1);
 
   if (!wishlist) return null;
 
-  const items = db
+  const items = await db
     .select()
     .from(gifts)
     .where(eq(gifts.wishlistId, wishlist.id))
-    .orderBy(desc(gifts.priority), desc(gifts.createdAt))
-    .all();
+    .orderBy(desc(gifts.priority), desc(gifts.createdAt));
 
   const { editToken: _redacted, ...publicWishlist } = wishlist;
   void _redacted;
@@ -218,16 +220,16 @@ export function getWishlistForGiver(
   };
 }
 
-export function addGift(
+export async function addGift(
   db: AppDatabase,
   editToken: string,
   input: GiftInput
-): OwnerGiftView | null {
-  const wishlist = db
+): Promise<OwnerGiftView | null> {
+  const [wishlist] = await db
     .select()
     .from(wishlists)
     .where(eq(wishlists.editToken, editToken))
-    .get();
+    .limit(1);
 
   if (!wishlist) return null;
 
@@ -251,34 +253,35 @@ export function addGift(
     updatedAt: now,
   };
 
-  db.insert(gifts).values(newGift).run();
+  await db.insert(gifts).values(newGift);
   return maskGiftForOwner(newGift);
 }
 
-export function updateGift(
+export async function updateGift(
   db: AppDatabase,
   editToken: string,
   giftId: string,
   input: GiftInput
-): OwnerGiftView | null {
-  const wishlist = db
+): Promise<OwnerGiftView | null> {
+  const [wishlist] = await db
     .select()
     .from(wishlists)
     .where(eq(wishlists.editToken, editToken))
-    .get();
+    .limit(1);
 
   if (!wishlist) return null;
 
-  const existing = db
+  const [existing] = await db
     .select()
     .from(gifts)
     .where(and(eq(gifts.id, giftId), eq(gifts.wishlistId, wishlist.id)))
-    .get();
+    .limit(1);
 
   if (!existing) return null;
 
   const now = Date.now();
-  db.update(gifts)
+  const [updated] = await db
+    .update(gifts)
     .set({
       title: input.title,
       kind: input.kind,
@@ -292,60 +295,57 @@ export function updateGift(
       updatedAt: now,
     })
     .where(eq(gifts.id, giftId))
-    .run();
+    .returning();
 
-  const updated = db.select().from(gifts).where(eq(gifts.id, giftId)).get();
   return updated ? maskGiftForOwner(updated) : null;
 }
 
-export function deleteGift(
+export async function deleteGift(
   db: AppDatabase,
   editToken: string,
   giftId: string
-): boolean {
-  const wishlist = db
+): Promise<boolean> {
+  const [wishlist] = await db
     .select()
     .from(wishlists)
     .where(eq(wishlists.editToken, editToken))
-    .get();
+    .limit(1);
 
   if (!wishlist) return false;
 
-  const result = db
+  const deleted = await db
     .delete(gifts)
     .where(and(eq(gifts.id, giftId), eq(gifts.wishlistId, wishlist.id)))
-    .run();
+    .returning({ id: gifts.id });
 
-  return result.changes > 0;
+  return deleted.length > 0;
 }
 
-export function updateGiftStatusByGiver(
+export async function updateGiftStatusByGiver(
   db: AppDatabase,
   shareToken: string,
   giftId: string,
   input: UpdateGiftStatusInput
-): Gift | null {
-  const wishlist = db
+): Promise<Gift | null> {
+  const [wishlist] = await db
     .select()
     .from(wishlists)
     .where(eq(wishlists.shareToken, shareToken))
-    .get();
+    .limit(1);
 
   if (!wishlist) return null;
 
-  const existing = db
+  const [existing] = await db
     .select()
     .from(gifts)
     .where(and(eq(gifts.id, giftId), eq(gifts.wishlistId, wishlist.id)))
-    .get();
+    .limit(1);
 
   if (!existing) return null;
 
   const now = Date.now();
   const nextGiftedAt =
-    input.status === "gifted"
-      ? existing.giftedAt ?? now
-      : null;
+    input.status === "gifted" ? (existing.giftedAt ?? now) : null;
 
   const nextReservedNote =
     input.status === "available"
@@ -354,7 +354,8 @@ export function updateGiftStatusByGiver(
         ? input.reservedByNote
         : existing.reservedByNote;
 
-  db.update(gifts)
+  const [updated] = await db
+    .update(gifts)
     .set({
       status: input.status,
       reservedByNote: nextReservedNote,
@@ -362,20 +363,22 @@ export function updateGiftStatusByGiver(
       updatedAt: now,
     })
     .where(eq(gifts.id, giftId))
-    .run();
+    .returning();
 
-  return db.select().from(gifts).where(eq(gifts.id, giftId)).get() ?? null;
+  return updated ?? null;
 }
 
 const DEMO_EDIT_TOKEN = "demo-olena-edit";
 const DEMO_SHARE_TOKEN = "demo-olena-share";
 
-export function getOrCreateDemoWishlist(db: AppDatabase): Wishlist {
-  const existing = db
+export async function getOrCreateDemoWishlist(
+  db: AppDatabase
+): Promise<Wishlist> {
+  const [existing] = await db
     .select()
     .from(wishlists)
     .where(eq(wishlists.editToken, DEMO_EDIT_TOKEN))
-    .get();
+    .limit(1);
 
   if (existing) {
     return existing;
@@ -395,7 +398,7 @@ export function getOrCreateDemoWishlist(db: AppDatabase): Wishlist {
     createdAt: now,
   };
 
-  db.insert(wishlists).values(demoWishlist).run();
+  await db.insert(wishlists).values(demoWishlist);
 
   const demoGifts: Gift[] = [
     {
@@ -490,6 +493,6 @@ export function getOrCreateDemoWishlist(db: AppDatabase): Wishlist {
     },
   ];
 
-  db.insert(gifts).values(demoGifts).run();
+  await db.insert(gifts).values(demoGifts);
   return demoWishlist;
 }

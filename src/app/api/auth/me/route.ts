@@ -11,12 +11,12 @@ export async function GET() {
     }
 
     const db = getDb();
-    const user = getUserById(db, userId);
+    const user = await getUserById(db, userId);
     if (!user) {
       return jsonOk({ user: null, wishlists: [] });
     }
 
-    const wishlists = getUserWishlists(db, user.id);
+    const wishlists = await getUserWishlists(db, user.id);
     return jsonOk({ user, wishlists });
   } catch (err) {
     return jsonServerError(err);

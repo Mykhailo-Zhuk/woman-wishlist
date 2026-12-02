@@ -185,16 +185,16 @@ function GiverWishlistContent() {
         }
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 sm:py-12">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 sm:py-12">
         {/* Hero Header */}
         <section className="border-b border-[#E7E0D6] pb-8">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8E4B3B]">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8E4B3B] sm:tracking-[0.16em]">
                 Вішліст · {wishlist.ownerName}
                 {wishlist.partnerName ? ` → для ${wishlist.partnerName}` : ""}
               </p>
-              <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight text-[#1C1917] sm:text-5xl">
+              <h1 className="mt-2 break-words font-serif text-2xl font-semibold tracking-tight text-[#1C1917] sm:text-5xl">
                 {wishlist.title}
               </h1>
               {wishlist.occasionNote ? (
@@ -219,7 +219,7 @@ function GiverWishlistContent() {
 
           {/* Status Tabs + Sort */}
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-1.5 rounded-full border border-[#E2D9CC] bg-[#F2ECE3] p-1 w-fit">
+            <div className="flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl border border-[#E2D9CC] bg-[#F2ECE3] p-1 sm:w-fit sm:rounded-full">
               {(
                 [
                   { value: "all", label: `Усі (${counts.all})` },

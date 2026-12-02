@@ -11,16 +11,16 @@ interface WishlistHeaderProps {
 export function WishlistHeader({ roleLabel, rightSlot }: WishlistHeaderProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-[#E7E0D6] bg-[#FAF7F2]/92 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
-        <div className="flex items-center gap-3">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-3 sm:gap-4 sm:px-8 sm:py-3.5">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 text-[#1C1917] transition-opacity hover:opacity-80"
+            className="inline-flex min-w-0 items-center gap-2 text-[#1C1917] transition-opacity hover:opacity-80 sm:gap-2.5"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D8CEC0] bg-[#F2ECE3] text-[#B4533C]">
-              <Gift className="h-4 w-4 stroke-[1.75]" />
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D8CEC0] bg-[#F2ECE3] text-[#B4533C] sm:h-8 sm:w-8">
+              <Gift className="h-3.5 w-3.5 stroke-[1.75] sm:h-4 sm:w-4" />
             </span>
-            <span className="font-serif text-2xl font-semibold tracking-tight">
+            <span className="truncate font-serif text-lg font-semibold tracking-tight sm:text-2xl">
               Бажання
             </span>
           </Link>
@@ -30,7 +30,11 @@ export function WishlistHeader({ roleLabel, rightSlot }: WishlistHeaderProps) {
             </span>
           ) : null}
         </div>
-        {rightSlot ? <div className="flex items-center gap-2.5">{rightSlot}</div> : null}
+        {rightSlot ? (
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            {rightSlot}
+          </div>
+        ) : null}
       </div>
     </header>
   );

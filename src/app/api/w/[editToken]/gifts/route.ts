@@ -21,7 +21,7 @@ export async function POST(
     }
 
     const db = getDb();
-    const gift = addGift(db, editToken, parsed.data);
+    const gift = await addGift(db, editToken, parsed.data);
     if (!gift) {
       return jsonNotFound("Вішліст не знайдено");
     }

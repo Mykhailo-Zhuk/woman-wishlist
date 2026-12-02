@@ -183,12 +183,12 @@ export default function HomePage() {
               type="button"
               onClick={handleOpenDemo}
               disabled={demoLoading}
-              className="inline-flex items-center gap-2 rounded-full border border-[#D8CEC0] bg-white px-4 py-2 text-xs sm:text-sm font-medium text-[#1C1917] transition-all hover:border-[#B4533C] hover:text-[#B4533C] active:scale-[0.985]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#D8CEC0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1C1917] transition-all hover:border-[#B4533C] hover:text-[#B4533C] active:scale-[0.985] sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
             >
               {demoLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin sm:h-4 sm:w-4" />
               ) : (
-                <Eye className="h-4 w-4" />
+                <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               )}
               <span className="hidden sm:inline">Демо-вішліст</span>
               <span className="sm:hidden">Демо</span>
@@ -196,7 +196,7 @@ export default function HomePage() {
 
             {authLoaded ? (
               user ? (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 sm:gap-2">
                   <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-[#E2D9CC] bg-[#F2ECE3] px-3.5 py-2 text-xs font-medium text-[#1C1917]">
                     <User className="h-3.5 w-3.5 text-[#B4533C]" />
                     <span>{user.name}</span>
@@ -204,9 +204,9 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#D8CEC0] bg-white px-4 py-2 text-xs sm:text-sm font-medium text-[#6B6257] transition-colors hover:border-[#1C1917] hover:text-[#1C1917]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#D8CEC0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#6B6257] transition-colors hover:border-[#1C1917] hover:text-[#1C1917] sm:px-4 sm:py-2 sm:text-sm"
                   >
-                    <LogOut className="h-4 w-4" />
+                    <LogOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                     <span>Вийти</span>
                   </button>
                 </div>
@@ -217,9 +217,9 @@ export default function HomePage() {
                     setAuthModalMode("login");
                     setAuthModalOpen(true);
                   }}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#1C1917] px-4 py-2 text-xs sm:text-sm font-medium text-white transition-all hover:bg-[#332E2A] active:scale-[0.985]"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#1C1917] px-3 py-1.5 text-xs font-medium text-white transition-all hover:bg-[#332E2A] active:scale-[0.985] sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
                 >
-                  <LogIn className="h-4 w-4" />
+                  <LogIn className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                   <span>Увійти</span>
                 </button>
               )
@@ -229,16 +229,16 @@ export default function HomePage() {
       />
 
       <main className="flex-1">
-        <section className="mx-auto max-w-6xl px-5 py-12 sm:px-8 sm:py-20">
-          <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-14">
+        <section className="mx-auto max-w-6xl px-4 py-8 sm:px-8 sm:py-20">
+          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14">
             {/* Left Editorial Intro */}
-            <div className="lg:col-span-6 animate-enter">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#E2D9CC] bg-[#F2ECE3] px-3.5 py-1 text-xs font-medium uppercase tracking-[0.14em] text-[#8E4B3B]">
-                <Sparkles className="h-3.5 w-3.5" />
+            <div className="min-w-0 lg:col-span-6 animate-enter">
+              <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#E2D9CC] bg-[#F2ECE3] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.06em] text-[#8E4B3B] sm:px-3.5 sm:text-xs sm:tracking-[0.14em]">
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
                 <span>Особистий простір бажань</span>
               </div>
 
-              <h1 className="mt-6 font-serif text-4xl font-semibold leading-[1.08] tracking-tight text-[#1C1917] sm:text-5xl lg:text-[3.2rem]">
+              <h1 className="mt-5 break-words font-serif text-[1.65rem] font-semibold leading-[1.15] tracking-tight text-[#1C1917] sm:mt-6 sm:text-5xl lg:text-[3.2rem]">
                 Подарунки, про які не потрібно здогадуватися.
               </h1>
 
@@ -317,8 +317,8 @@ export default function HomePage() {
             </div>
 
             {/* Right Card: Saved Lists (if logged in) OR Create / Show Links */}
-            <div className="lg:col-span-6">
-              <div className="rounded-3xl border border-[#E2D9CC] bg-white p-6 shadow-sm sm:p-9">
+            <div className="min-w-0 lg:col-span-6">
+              <div className="rounded-3xl border border-[#E2D9CC] bg-white p-4 shadow-sm sm:p-9">
                 {showSavedListsView ? (
                   <div className="space-y-5">
                     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EFE8DD] pb-5">

@@ -21,7 +21,7 @@ export async function PATCH(
     }
 
     const db = getDb();
-    const gift = updateGift(db, editToken, giftId, parsed.data);
+    const gift = await updateGift(db, editToken, giftId, parsed.data);
     if (!gift) {
       return jsonNotFound("Подарунок або вішліст не знайдено");
     }
@@ -38,7 +38,7 @@ export async function DELETE(
   try {
     const { editToken, giftId } = await context.params;
     const db = getDb();
-    const deleted = deleteGift(db, editToken, giftId);
+    const deleted = await deleteGift(db, editToken, giftId);
     if (!deleted) {
       return jsonNotFound("Подарунок або вішліст не знайдено");
     }

@@ -12,6 +12,7 @@
     background-color: #faf7f2;
     color: #1c1917;
     font-family: var(--font-unbounded), ui-sans-serif, system-ui, sans-serif;
+    overflow-x: clip;
   }
 
   button,

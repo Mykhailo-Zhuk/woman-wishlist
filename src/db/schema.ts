@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { bigint, integer, pgTable, text } from "drizzle-orm/pg-core";
 
 export const GIFT_KINDS = ["product", "service"] as const;
 export type GiftKind = (typeof GIFT_KINDS)[number];
@@ -23,15 +23,15 @@ export type GiftStatus = (typeof GIFT_STATUSES)[number];
 export const CURRENCIES = ["UAH", "EUR", "USD"] as const;
 export type Currency = (typeof CURRENCIES)[number];
 
-export const users = sqliteTable("users", {
+export const users = pgTable("users", {
   id: text("id").primaryKey(),
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
-  createdAt: integer("created_at").notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
 });
 
-export const wishlists = sqliteTable("wishlists", {
+export const wishlists = pgTable("wishlists", {
   id: text("id").primaryKey(),
   userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
   title: text("title").notNull(),
@@ -40,10 +40,10 @@ export const wishlists = sqliteTable("wishlists", {
   occasionNote: text("occasion_note"),
   editToken: text("edit_token").notNull().unique(),
   shareToken: text("share_token").notNull().unique(),
-  createdAt: integer("created_at").notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
 });
 
-export const gifts = sqliteTable("gifts", {
+export const gifts = pgTable("gifts", {
   id: text("id").primaryKey(),
   wishlistId: text("wishlist_id")
     .notNull()
@@ -59,9 +59,9 @@ export const gifts = sqliteTable("gifts", {
   note: text("note"),
   status: text("status").$type<GiftStatus>().notNull().default("available"),
   reservedByNote: text("reserved_by_note"),
-  giftedAt: integer("gifted_at"),
-  createdAt: integer("created_at").notNull(),
-  updatedAt: integer("updated_at").notNull(),
+  giftedAt: bigint("gifted_at", { mode: "number" }),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
 });
 
 export type User = typeof users.$inferSelect;

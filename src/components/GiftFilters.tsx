@@ -20,7 +20,7 @@ export function GiftFilters({
 }: GiftFiltersProps) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="inline-flex w-fit items-center rounded-full border border-[#E2D9CC] bg-[#F2ECE3] p-1">
+      <div className="inline-flex max-w-full flex-wrap items-center rounded-2xl border border-[#E2D9CC] bg-[#F2ECE3] p-1 sm:w-fit sm:rounded-full">
         {(
           [
             { value: "all", label: "Усі" },
@@ -34,7 +34,7 @@ export function GiftFilters({
               key={item.value}
               type="button"
               onClick={() => onKindChange(item.value)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium transition-all ${
+              className={`rounded-full px-3 py-1.5 text-xs font-medium transition-all sm:px-4 sm:text-sm ${
                 active
                   ? "bg-white text-[#1C1917] shadow-xs"
                   : "text-[#6B6257] hover:text-[#1C1917]"

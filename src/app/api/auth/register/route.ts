@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     }
 
     const db = getDb();
-    const result = registerUser(db, parsed.data);
+    const result = await registerUser(db, parsed.data);
     if ("error" in result) {
       return NextResponse.json(
         { error: "Користувач із такою поштою вже існує" },
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     }
 
     await setSessionCookie(result.user.id);
-    const wishlists = getUserWishlists(db, result.user.id);
+    const wishlists = await getUserWishlists(db, result.user.id);
 
     return jsonOk({ user: result.user, wishlists }, 201);
   } catch (err) {

@@ -9,7 +9,7 @@ export async function GET(
   try {
     const { shareToken } = await context.params;
     const db = getDb();
-    const data = getWishlistForGiver(db, shareToken);
+    const data = await getWishlistForGiver(db, shareToken);
     if (!data) {
       return jsonNotFound("Вішліст не знайдено");
     }

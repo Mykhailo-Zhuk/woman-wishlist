@@ -172,18 +172,18 @@ function OwnerWishlistContent() {
             <button
               type="button"
               onClick={handleCopyShareLink}
-              className="inline-flex items-center gap-2 rounded-full border border-[#D8CEC0] bg-white px-4 py-2 text-sm font-medium text-[#1C1917] transition-all hover:border-[#B4533C] hover:text-[#B4533C] active:scale-[0.985]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#D8CEC0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1C1917] transition-all hover:border-[#B4533C] hover:text-[#B4533C] active:scale-[0.985] sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
             >
               {copiedShare ? (
-                <Check className="h-4 w-4 text-[#3F624D]" />
+                <Check className="h-3.5 w-3.5 text-[#3F624D] sm:h-4 sm:w-4" />
               ) : (
-                <Copy className="h-4 w-4" />
+                <Copy className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               )}
               <span className="hidden sm:inline">
                 {copiedShare ? "Посилання скопійовано" : "Поділитися з ним"}
               </span>
               <span className="sm:hidden">
-                {copiedShare ? "Скопійовано" : "Поділитися"}
+                {copiedShare ? "Готово" : "Посилання"}
               </span>
             </button>
             <button
@@ -192,24 +192,25 @@ function OwnerWishlistContent() {
                 setEditingGift(null);
                 setModalOpen(true);
               }}
-              className="inline-flex items-center gap-2 rounded-full bg-[#B4533C] px-4 py-2 text-sm font-medium text-white transition-all hover:bg-[#9A432F] active:scale-[0.985]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#B4533C] px-2.5 py-1.5 text-xs font-medium text-white transition-all hover:bg-[#9A432F] active:scale-[0.985] sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
             >
-              <Plus className="h-4 w-4" />
-              <span>Додати подарунок</span>
+              <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="hidden sm:inline">Додати подарунок</span>
+              <span className="sm:hidden">Додати</span>
             </button>
           </>
         }
       />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 sm:py-12">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-8 sm:py-12">
         {/* Editorial Hero Header */}
         <section className="border-b border-[#E7E0D6] pb-8">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8E4B3B]">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8E4B3B] sm:tracking-[0.16em]">
                 Вішліст · {wishlist.ownerName}
               </p>
-              <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight text-[#1C1917] sm:text-5xl">
+              <h1 className="mt-2 break-words font-serif text-2xl font-semibold tracking-tight text-[#1C1917] sm:text-5xl">
                 {wishlist.title}
               </h1>
               {wishlist.occasionNote ? (
@@ -248,11 +249,11 @@ function OwnerWishlistContent() {
           </div>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#E2D9CC] bg-[#F2ECE3] p-1">
+            <div className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-2xl border border-[#E2D9CC] bg-[#F2ECE3] p-1 sm:gap-2 sm:rounded-full">
               <button
                 type="button"
                 onClick={() => setTab("active")}
-                className={`rounded-full px-4 py-1.5 text-sm font-medium transition-all ${
+                className={`rounded-full px-3 py-1.5 text-xs font-medium transition-all sm:px-4 sm:text-sm ${
                   tab === "active"
                     ? "bg-white text-[#1C1917] shadow-xs"
                     : "text-[#6B6257] hover:text-[#1C1917]"
@@ -263,7 +264,7 @@ function OwnerWishlistContent() {
               <button
                 type="button"
                 onClick={() => setTab("gifted")}
-                className={`rounded-full px-4 py-1.5 text-sm font-medium transition-all ${
+                className={`rounded-full px-3 py-1.5 text-xs font-medium transition-all sm:px-4 sm:text-sm ${
                   tab === "gifted"
                     ? "bg-white text-[#1C1917] shadow-xs"
                     : "text-[#6B6257] hover:text-[#1C1917]"

@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     }
 
     const db = getDb();
-    const user = loginUser(db, parsed.data);
+    const user = await loginUser(db, parsed.data);
     if (!user) {
       return NextResponse.json(
         { error: "Невірна електронна пошта або пароль" },
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     }
 
     await setSessionCookie(user.id);
-    const wishlists = getUserWishlists(db, user.id);
+    const wishlists = await getUserWishlists(db, user.id);
 
     return jsonOk({ user, wishlists });
   } catch (err) {

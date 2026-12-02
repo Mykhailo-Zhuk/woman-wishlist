@@ -14,7 +14,7 @@ export async function POST(request: Request) {
 
     const userId = await getSessionUserId();
     const db = getDb();
-    const wishlist = createWishlist(db, parsed.data, userId);
+    const wishlist = await createWishlist(db, parsed.data, userId);
     return jsonOk({ wishlist }, 201);
   } catch (err) {
     return jsonServerError(err);
