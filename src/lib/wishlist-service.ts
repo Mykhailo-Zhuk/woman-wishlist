@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import type { AppDatabase } from "@/db";
 import {
   gifts,
@@ -11,11 +11,13 @@ import {
 } from "@/db/schema";
 import { hashPassword, verifyPassword } from "./auth";
 import type {
+  ChangePasswordInput,
   CreateWishlistInput,
   GiftInput,
   LoginInput,
   RegisterInput,
   UpdateGiftStatusInput,
+  UpdateProfileInput,
 } from "./validation";
 
 export type PublicUser = Omit<User, "passwordHash">;
@@ -68,21 +70,36 @@ export function maskGiftForOwner(gift: Gift): OwnerGiftView {
 export async function registerUser(
   db: AppDatabase,
   input: RegisterInput
-): Promise<{ user: PublicUser } | { error: "EMAIL_EXISTS" }> {
-  const [existing] = await db
-    .select()
-    .from(users)
-    .where(eq(users.email, input.email))
-    .limit(1);
+): Promise<{ user: PublicUser } | { error: "EMAIL_EXISTS" | "PHONE_EXISTS" }> {
+  if (input.email) {
+    const [existingEmail] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, input.email))
+      .limit(1);
 
-  if (existing) {
-    return { error: "EMAIL_EXISTS" };
+    if (existingEmail) {
+      return { error: "EMAIL_EXISTS" };
+    }
+  }
+
+  if (input.phone) {
+    const [existingPhone] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.phone, input.phone))
+      .limit(1);
+
+    if (existingPhone) {
+      return { error: "PHONE_EXISTS" };
+    }
   }
 
   const now = Date.now();
   const user: User = {
     id: generateId(),
     email: input.email,
+    phone: input.phone,
     name: input.name,
     passwordHash: hashPassword(input.password),
     createdAt: now,
@@ -96,17 +113,97 @@ export async function loginUser(
   db: AppDatabase,
   input: LoginInput
 ): Promise<PublicUser | null> {
-  const [user] = await db
-    .select()
-    .from(users)
-    .where(eq(users.email, input.email))
-    .limit(1);
+  const condition =
+    input.identifierType === "email"
+      ? eq(users.email, input.identifierValue)
+      : eq(users.phone, input.identifierValue);
+
+  const [user] = await db.select().from(users).where(condition).limit(1);
 
   if (!user) return null;
   if (!verifyPassword(input.password, user.passwordHash)) {
     return null;
   }
   return toPublicUser(user);
+}
+
+export async function updateUserProfile(
+  db: AppDatabase,
+  userId: string,
+  input: UpdateProfileInput
+): Promise<
+  { user: PublicUser } | { error: "NOT_FOUND" | "EMAIL_EXISTS" | "PHONE_EXISTS" }
+> {
+  const [existing] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  if (!existing) {
+    return { error: "NOT_FOUND" };
+  }
+
+  if (input.email) {
+    const [conflictEmail] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.email, input.email), ne(users.id, userId)))
+      .limit(1);
+    if (conflictEmail) {
+      return { error: "EMAIL_EXISTS" };
+    }
+  }
+
+  if (input.phone) {
+    const [conflictPhone] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.phone, input.phone), ne(users.id, userId)))
+      .limit(1);
+    if (conflictPhone) {
+      return { error: "PHONE_EXISTS" };
+    }
+  }
+
+  const [updated] = await db
+    .update(users)
+    .set({
+      name: input.name,
+      email: input.email,
+      phone: input.phone,
+    })
+    .where(eq(users.id, userId))
+    .returning();
+
+  return updated ? { user: toPublicUser(updated) } : { error: "NOT_FOUND" };
+}
+
+export async function changeUserPassword(
+  db: AppDatabase,
+  userId: string,
+  input: ChangePasswordInput
+): Promise<{ ok: true } | { error: "NOT_FOUND" | "INVALID_PASSWORD" }> {
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  if (!user) {
+    return { error: "NOT_FOUND" };
+  }
+
+  if (!verifyPassword(input.currentPassword, user.passwordHash)) {
+    return { error: "INVALID_PASSWORD" };
+  }
+
+  await db
+    .update(users)
+    .set({ passwordHash: hashPassword(input.newPassword) })
+    .where(eq(users.id, userId));
+
+  return { ok: true };
 }
 
 export async function getUserById(

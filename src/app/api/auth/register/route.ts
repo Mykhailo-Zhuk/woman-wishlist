@@ -16,10 +16,11 @@ export async function POST(request: Request) {
     const db = getDb();
     const result = await registerUser(db, parsed.data);
     if ("error" in result) {
-      return NextResponse.json(
-        { error: "Користувач із такою поштою вже існує" },
-        { status: 409 }
-      );
+      const msg =
+        result.error === "PHONE_EXISTS"
+          ? "Користувач із таким номером телефону вже існує"
+          : "Користувач із такою поштою вже існує";
+      return NextResponse.json({ error: msg }, { status: 409 });
     }
 
     await setSessionCookie(result.user.id);

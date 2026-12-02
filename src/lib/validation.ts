@@ -41,17 +41,43 @@ export interface UpdateGiftStatusInput {
 }
 
 export interface RegisterInput {
-  email: string;
+  email: string | null;
+  phone: string | null;
   name: string;
   password: string;
 }
 
 export interface LoginInput {
-  email: string;
+  identifierType: "email" | "phone";
+  identifierValue: string;
   password: string;
 }
 
+export interface UpdateProfileInput {
+  name: string;
+  email: string | null;
+  phone: string | null;
+}
+
+export interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function normalizePhone(raw: string): string | null {
+  const cleaned = raw.replace(/[\s\-().]/g, "");
+  if (!/^\+?\d{9,15}$/.test(cleaned)) {
+    return null;
+  }
+  const digits = cleaned.startsWith("+") ? cleaned.slice(1) : cleaned;
+  // Normalize Ukrainian local 0XXXXXXXXX -> +380XXXXXXXXX
+  if (digits.length === 10 && digits.startsWith("0")) {
+    return `+38${digits}`;
+  }
+  return `+${digits}`;
+}
 
 export function validateRegister(
   body: unknown
@@ -64,11 +90,37 @@ export function validateRegister(
   const errors: ValidationError[] = [];
 
   const emailRaw = asTrimmedString(record.email);
-  const email = emailRaw ? emailRaw.toLowerCase() : null;
-  if (!email || !EMAIL_RE.test(email) || email.length > 160) {
+  let email: string | null = null;
+  if (emailRaw) {
+    const lower = emailRaw.toLowerCase();
+    if (!EMAIL_RE.test(lower) || lower.length > 160) {
+      errors.push({
+        field: "email",
+        message: "Вкажіть коректну електронну пошту",
+      });
+    } else {
+      email = lower;
+    }
+  }
+
+  const phoneRaw = asTrimmedString(record.phone);
+  let phone: string | null = null;
+  if (phoneRaw) {
+    const normalized = normalizePhone(phoneRaw);
+    if (!normalized) {
+      errors.push({
+        field: "phone",
+        message: "Вкажіть коректний номер телефону (наприклад, +380671234567)",
+      });
+    } else {
+      phone = normalized;
+    }
+  }
+
+  if (!emailRaw && !phoneRaw) {
     errors.push({
-      field: "email",
-      message: "Вкажіть коректну електронну пошту",
+      field: "contact",
+      message: "Вкажіть електронну пошту або номер телефону",
     });
   }
 
@@ -89,12 +141,12 @@ export function validateRegister(
     });
   }
 
-  if (errors.length > 0 || !email || !name) {
+  if (errors.length > 0 || !name || (!email && !phone)) {
     return { errors };
   }
 
   return {
-    data: { email, name, password },
+    data: { email, phone, name, password },
   };
 }
 
@@ -108,13 +160,39 @@ export function validateLogin(
   const record = body as Record<string, unknown>;
   const errors: ValidationError[] = [];
 
-  const emailRaw = asTrimmedString(record.email);
-  const email = emailRaw ? emailRaw.toLowerCase() : null;
-  if (!email || !EMAIL_RE.test(email)) {
+  const rawIdentifier =
+    asTrimmedString(record.identifier) ?? asTrimmedString(record.email);
+
+  let identifierType: "email" | "phone" = "email";
+  let identifierValue = "";
+
+  if (!rawIdentifier) {
     errors.push({
-      field: "email",
-      message: "Вкажіть коректну електронну пошту",
+      field: "identifier",
+      message: "Вкажіть електронну пошту або номер телефону",
     });
+  } else if (rawIdentifier.includes("@")) {
+    const lower = rawIdentifier.toLowerCase();
+    if (!EMAIL_RE.test(lower)) {
+      errors.push({
+        field: "identifier",
+        message: "Вкажіть коректну електронну пошту",
+      });
+    } else {
+      identifierType = "email";
+      identifierValue = lower;
+    }
+  } else {
+    const normalized = normalizePhone(rawIdentifier);
+    if (!normalized) {
+      errors.push({
+        field: "identifier",
+        message: "Вкажіть коректний номер телефону або пошту",
+      });
+    } else {
+      identifierType = "phone";
+      identifierValue = normalized;
+    }
   }
 
   const password =
@@ -126,12 +204,111 @@ export function validateLogin(
     });
   }
 
-  if (errors.length > 0 || !email) {
+  if (errors.length > 0 || !identifierValue) {
     return { errors };
   }
 
   return {
-    data: { email, password },
+    data: { identifierType, identifierValue, password },
+  };
+}
+
+export function validateUpdateProfile(
+  body: unknown
+): { data: UpdateProfileInput } | { errors: ValidationError[] } {
+  if (!body || typeof body !== "object") {
+    return { errors: [{ field: "body", message: "Некоректний формат запиту" }] };
+  }
+
+  const record = body as Record<string, unknown>;
+  const errors: ValidationError[] = [];
+
+  const name = asTrimmedString(record.name);
+  if (!name || name.length > 60) {
+    errors.push({
+      field: "name",
+      message: "Вкажіть ваше ім'я (до 60 символів)",
+    });
+  }
+
+  const emailRaw = asTrimmedString(record.email);
+  let email: string | null = null;
+  if (emailRaw) {
+    const lower = emailRaw.toLowerCase();
+    if (!EMAIL_RE.test(lower) || lower.length > 160) {
+      errors.push({
+        field: "email",
+        message: "Вкажіть коректну електронну пошту",
+      });
+    } else {
+      email = lower;
+    }
+  }
+
+  const phoneRaw = asTrimmedString(record.phone);
+  let phone: string | null = null;
+  if (phoneRaw) {
+    const normalized = normalizePhone(phoneRaw);
+    if (!normalized) {
+      errors.push({
+        field: "phone",
+        message: "Вкажіть коректний номер телефону",
+      });
+    } else {
+      phone = normalized;
+    }
+  }
+
+  if (!emailRaw && !phoneRaw) {
+    errors.push({
+      field: "contact",
+      message: "Має бути вказана хоча б електронна пошта або номер телефону",
+    });
+  }
+
+  if (errors.length > 0 || !name || (!email && !phone)) {
+    return { errors };
+  }
+
+  return {
+    data: { name, email, phone },
+  };
+}
+
+export function validateChangePassword(
+  body: unknown
+): { data: ChangePasswordInput } | { errors: ValidationError[] } {
+  if (!body || typeof body !== "object") {
+    return { errors: [{ field: "body", message: "Некоректний формат запиту" }] };
+  }
+
+  const record = body as Record<string, unknown>;
+  const errors: ValidationError[] = [];
+
+  const currentPassword =
+    typeof record.currentPassword === "string" ? record.currentPassword : "";
+  if (!currentPassword) {
+    errors.push({
+      field: "currentPassword",
+      message: "Введіть поточний пароль",
+    });
+  }
+
+  const newPassword =
+    typeof record.newPassword === "string" ? record.newPassword : "";
+  if (newPassword.length < 6 || newPassword.length > 128) {
+    errors.push({
+      field: "newPassword",
+      message: "Новий пароль має містити щонайменше 6 символів",
+    });
+  }
+
+  if (errors.length > 0) {
+    return { errors };
+  }
+
+  return {
+    data: { currentPassword, newPassword },
   };
 }
 

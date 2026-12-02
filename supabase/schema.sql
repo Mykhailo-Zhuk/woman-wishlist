@@ -3,11 +3,24 @@
 
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
-  email TEXT NOT NULL UNIQUE,
+  email TEXT UNIQUE,
+  phone TEXT UNIQUE,
   name TEXT NOT NULL,
   password_hash TEXT NOT NULL,
   created_at BIGINT NOT NULL
 );
+
+-- Safe migration if `users` table already existed with NOT NULL email:
+ALTER TABLE users ALTER COLUMN email DROP NOT NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'users_phone_unique'
+  ) THEN
+    ALTER TABLE users ADD CONSTRAINT users_phone_unique UNIQUE (phone);
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS wishlists (
   id TEXT PRIMARY KEY,

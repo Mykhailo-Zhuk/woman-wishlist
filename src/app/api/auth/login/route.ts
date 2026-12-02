@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     const user = await loginUser(db, parsed.data);
     if (!user) {
       return NextResponse.json(
-        { error: "Невірна електронна пошта або пароль" },
+        { error: "Невірна пошта/телефон або пароль" },
         { status: 401 }
       );
     }

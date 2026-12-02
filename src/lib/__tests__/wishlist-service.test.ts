@@ -7,11 +7,14 @@ import {
   verifySessionToken,
 } from "@/lib/auth";
 import {
+  normalizePhone,
+  validateChangePassword,
   validateCreateWishlist,
   validateGiftInput,
   validateLogin,
   validateRegister,
   validateStatusUpdate,
+  validateUpdateProfile,
 } from "@/lib/validation";
 import { maskGiftForOwner } from "@/lib/wishlist-service";
 
@@ -106,8 +109,42 @@ describe("wishlist surprise masking, auth & validation", () => {
       "errors" in
         validateRegister({ email: "invalid", name: "", password: "123" })
     ).toBe(true);
-    expect("errors" in validateLogin({ email: "invalid", password: "" })).toBe(
+    expect(
+      "data" in
+        validateRegister({
+          name: "Олена",
+          phone: "067 123-45-67",
+          password: "secretPassword",
+        })
+    ).toBe(true);
+
+    expect(normalizePhone("067 123-45-67")).toBe("+380671234567");
+    expect(normalizePhone("+380671234567")).toBe("+380671234567");
+    expect(normalizePhone("abc")).toBeNull();
+
+    expect("errors" in validateLogin({ identifier: "invalid", password: "" })).toBe(
       true
     );
+    expect(
+      "data" in
+        validateLogin({ identifier: "0671234567", password: "secret" })
+    ).toBe(true);
+
+    expect(
+      "errors" in validateUpdateProfile({ name: "Олена", email: null, phone: null })
+    ).toBe(true);
+    expect(
+      "data" in
+        validateUpdateProfile({
+          name: "Олена",
+          email: "olena@example.com",
+          phone: "+380671234567",
+        })
+    ).toBe(true);
+
+    expect(
+      "errors" in
+        validateChangePassword({ currentPassword: "", newPassword: "123" })
+    ).toBe(true);
   });
 });

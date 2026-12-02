@@ -14,9 +14,10 @@ import {
   LogIn,
   LogOut,
   Plus,
+  Settings,
   Sparkles,
-  User,
 } from "lucide-react";
+import { AuthForm } from "@/components/AuthForm";
 import {
   AuthModal,
   type AuthUserDTO,
@@ -108,20 +109,18 @@ export default function HomePage() {
 
       const wl: CreatedWishlist = data.wishlist;
       setCreated(wl);
-      if (user) {
-        setUserWishlists((prev) => [
-          {
-            ...wl,
-            partnerName: partnerName.trim() || null,
-            occasionNote: occasionNote.trim() || null,
-            createdAt: Date.now(),
-            totalGifts: 0,
-            giftedCount: 0,
-          },
-          ...prev,
-        ]);
-        setShowCreateForm(false);
-      }
+      setUserWishlists((prev) => [
+        {
+          ...wl,
+          partnerName: partnerName.trim() || null,
+          occasionNote: occasionNote.trim() || null,
+          createdAt: Date.now(),
+          totalGifts: 0,
+          giftedCount: 0,
+        },
+        ...prev,
+      ]);
+      setShowCreateForm(false);
     } catch {
       setError("Помилка мережі. Спробуйте ще раз.");
     } finally {
@@ -197,17 +196,21 @@ export default function HomePage() {
             {authLoaded ? (
               user ? (
                 <div className="flex items-center gap-1.5 sm:gap-2">
-                  <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-[#E2D9CC] bg-[#F2ECE3] px-3.5 py-2 text-xs font-medium text-[#1C1917]">
-                    <User className="h-3.5 w-3.5 text-[#B4533C]" />
-                    <span>{user.name}</span>
-                  </span>
+                  <Link
+                    href="/settings"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#D8CEC0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1C1917] transition-colors hover:border-[#B4533C] hover:text-[#B4533C] sm:px-4 sm:py-2 sm:text-sm"
+                  >
+                    <Settings className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    <span className="hidden sm:inline">Налаштування</span>
+                  </Link>
                   <button
                     type="button"
                     onClick={handleLogout}
+                    aria-label="Вийти"
                     className="inline-flex items-center gap-1.5 rounded-full border border-[#D8CEC0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#6B6257] transition-colors hover:border-[#1C1917] hover:text-[#1C1917] sm:px-4 sm:py-2 sm:text-sm"
                   >
                     <LogOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                    <span>Вийти</span>
+                    <span className="hidden sm:inline">Вийти</span>
                   </button>
                 </div>
               ) : (
@@ -316,15 +319,35 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Right Card: Saved Lists (if logged in) OR Create / Show Links */}
+            {/* Right Card: Auth Required -> Saved Lists / Create */}
             <div className="min-w-0 lg:col-span-6">
               <div className="rounded-3xl border border-[#E2D9CC] bg-white p-4 shadow-sm sm:p-9">
-                {showSavedListsView ? (
+                {!authLoaded ? (
+                  <div className="flex min-h-[280px] items-center justify-center">
+                    <Loader2 className="h-6 w-6 animate-spin text-[#B4533C]" />
+                  </div>
+                ) : !user ? (
+                  <div>
+                    <div className="border-b border-[#EFE8DD] pb-5">
+                      <h2 className="font-serif text-2xl font-semibold text-[#1C1917] sm:text-3xl">
+                        Особистий кабінет
+                      </h2>
+                      <p className="mt-1.5 text-sm text-[#6B6257]">
+                        Увійдіть або зареєструйтеся за поштою чи номером
+                        телефону — усі ваші вішлісти зберігатимуться в акаунті
+                        та підтягуватимуться автоматично.
+                      </p>
+                    </div>
+                    <div className="mt-5">
+                      <AuthForm onAuthenticated={handleAuthenticated} />
+                    </div>
+                  </div>
+                ) : showSavedListsView ? (
                   <div className="space-y-5">
                     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EFE8DD] pb-5">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#8E4B3B]">
-                          {user?.email}
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold uppercase tracking-[0.12em] text-[#8E4B3B]">
+                          {user.name} · {user.email ?? user.phone}
                         </p>
                         <h2 className="mt-1 font-serif text-2xl font-semibold text-[#1C1917] sm:text-3xl">
                           Ваші вішлісти
@@ -347,8 +370,8 @@ export default function HomePage() {
                           className="rounded-2xl border border-[#E2D9CC] bg-[#FAF7F2] p-4 transition-colors hover:border-[#CFC3B2]"
                         >
                           <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div>
-                              <h3 className="font-serif text-lg font-semibold text-[#1C1917]">
+                            <div className="min-w-0">
+                              <h3 className="break-words font-serif text-lg font-semibold text-[#1C1917]">
                                 {wl.title}
                               </h3>
                               <p className="mt-0.5 text-xs text-[#6B6257]">
@@ -396,7 +419,7 @@ export default function HomePage() {
                         <h2 className="font-serif text-2xl font-semibold text-[#1C1917] sm:text-3xl">
                           Створити мій вішліст
                         </h2>
-                        {user && userWishlists.length > 0 ? (
+                        {userWishlists.length > 0 ? (
                           <button
                             type="button"
                             onClick={() => setShowCreateForm(false)}
@@ -407,36 +430,9 @@ export default function HomePage() {
                         ) : null}
                       </div>
                       <p className="mt-1.5 text-sm text-[#6B6257]">
-                        {user
-                          ? `Список буде автоматично збережено для ${user.email}.`
-                          : "Увійдіть за поштою, щоб списки завжди підтягувалися автоматично, або створіть швидкий список нижче."}
+                        Список буде збережено у вашому акаунті (
+                        {user.email ?? user.phone}).
                       </p>
-
-                      {!user && authLoaded ? (
-                        <div className="mt-4 flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAuthModalMode("login");
-                              setAuthModalOpen(true);
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[#D8CEC0] bg-[#FAF7F2] px-4 py-2 text-xs font-medium text-[#1C1917] transition-colors hover:border-[#B4533C] hover:text-[#B4533C]"
-                          >
-                            <LogIn className="h-3.5 w-3.5" />
-                            <span>Вже є пошта — Увійти</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAuthModalMode("register");
-                              setAuthModalOpen(true);
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[#D8CEC0] bg-white px-4 py-2 text-xs font-medium text-[#6B6257] transition-colors hover:border-[#1C1917] hover:text-[#1C1917]"
-                          >
-                            <span>Зареєструватися</span>
-                          </button>
-                        </div>
-                      ) : null}
                     </div>
 
                     <form onSubmit={handleCreate} className="mt-6 space-y-4">
@@ -538,7 +534,7 @@ export default function HomePage() {
                 ) : (
                   <div className="space-y-6">
                     <div className="flex items-center gap-3 border-b border-[#EFE8DD] pb-5">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#EEF5F0] text-[#3F624D]">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EEF5F0] text-[#3F624D]">
                         <Check className="h-5 w-5" />
                       </span>
                       <div>
@@ -546,8 +542,8 @@ export default function HomePage() {
                           Вішліст створено
                         </h2>
                         <p className="text-sm text-[#6B6257]">
-                          Збережіть своє посилання для редагування та надішліть
-                          гостьове чоловікові
+                          Збережено у вашому акаунті. Надішліть гостьове
+                          посилання чоловікові
                         </p>
                       </div>
                     </div>
@@ -555,7 +551,7 @@ export default function HomePage() {
                     <div className="rounded-2xl border border-[#E2D9CC] bg-[#FAF7F2] p-4">
                       <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#8E4B3B]">
                         <Lock className="h-3.5 w-3.5" />
-                        <span>Ваше секретне посилання (редагування)</span>
+                        <span>Ваше посилання (редагування)</span>
                       </div>
                       <p className="mt-1.5 break-all font-mono text-xs text-[#6B6257]">
                         /w/{created.editToken}
@@ -570,19 +566,10 @@ export default function HomePage() {
                         </Link>
                         <button
                           type="button"
-                          onClick={() =>
-                            copyLink(`/w/${created.editToken}`, "edit")
-                          }
+                          onClick={() => setCreated(null)}
                           className="inline-flex items-center gap-1.5 rounded-full border border-[#D8CEC0] bg-white px-4 py-2 text-xs font-medium text-[#1C1917] transition-colors hover:bg-[#F2ECE3]"
                         >
-                          {copiedKey === "edit" ? (
-                            <Check className="h-3.5 w-3.5 text-[#3F624D]" />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" />
-                          )}
-                          <span>
-                            {copiedKey === "edit" ? "Скопійовано" : "Копіювати"}
-                          </span>
+                          <span>Усі мої списки</span>
                         </button>
                       </div>
                     </div>

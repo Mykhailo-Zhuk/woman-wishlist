@@ -25,7 +25,8 @@ export type Currency = (typeof CURRENCIES)[number];
 
 export const users = pgTable("users", {
   id: text("id").primaryKey(),
-  email: text("email").notNull().unique(),
+  email: text("email").unique(),
+  phone: text("phone").unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
   createdAt: bigint("created_at", { mode: "number" }).notNull(),
