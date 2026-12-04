@@ -64,6 +64,12 @@ export interface ChangePasswordInput {
   newPassword: string;
 }
 
+export interface GiverClaimInput {
+  email: string;
+  phone: string;
+  password: string;
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function normalizePhone(raw: string): string | null {
@@ -309,6 +315,52 @@ export function validateChangePassword(
 
   return {
     data: { currentPassword, newPassword },
+  };
+}
+
+export function validateGiverClaim(
+  body: unknown
+): { data: GiverClaimInput } | { errors: ValidationError[] } {
+  if (!body || typeof body !== "object") {
+    return { errors: [{ field: "body", message: "Некоректний формат запиту" }] };
+  }
+
+  const record = body as Record<string, unknown>;
+  const errors: ValidationError[] = [];
+
+  const emailRaw = asTrimmedString(record.email);
+  const email = emailRaw ? emailRaw.toLowerCase() : null;
+  if (!email || !EMAIL_RE.test(email) || email.length > 160) {
+    errors.push({
+      field: "email",
+      message: "Вкажіть коректну електронну пошту",
+    });
+  }
+
+  const phoneRaw = asTrimmedString(record.phone);
+  const phone = phoneRaw ? normalizePhone(phoneRaw) : null;
+  if (!phone) {
+    errors.push({
+      field: "phone",
+      message: "Вкажіть коректний номер телефону (наприклад, +380671234567)",
+    });
+  }
+
+  const password =
+    typeof record.password === "string" ? record.password : "";
+  if (password.length < 6 || password.length > 128) {
+    errors.push({
+      field: "password",
+      message: "Пароль має містити щонайменше 6 символів",
+    });
+  }
+
+  if (errors.length > 0 || !email || !phone) {
+    return { errors };
+  }
+
+  return {
+    data: { email, phone, password },
   };
 }
 

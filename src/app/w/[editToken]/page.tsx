@@ -274,14 +274,16 @@ function OwnerWishlistContent() {
               </button>
             </div>
 
-            <Link
-              href={`/s/${wishlist.shareToken}`}
-              target="_blank"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B6257] underline decoration-[#D8CEC0] underline-offset-4 transition-colors hover:text-[#1C1917]"
-            >
-              <span>Відкрити його вигляд</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </Link>
+            {wishlist.shareToken === "demo-olena-share" ? (
+              <Link
+                href={`/s/${wishlist.shareToken}`}
+                target="_blank"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B6257] underline decoration-[#D8CEC0] underline-offset-4 transition-colors hover:text-[#1C1917]"
+              >
+                <span>Відкрити його вигляд (Демо)</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
+            ) : null}
           </div>
         </section>
 

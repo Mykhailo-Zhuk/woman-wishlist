@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Gift } from "@/db/schema";
 import {
   hashPassword,
+  signGiverTokens,
   signSessionToken,
+  verifyGiverTokens,
   verifyPassword,
   verifySessionToken,
 } from "@/lib/auth";
@@ -11,6 +13,7 @@ import {
   validateChangePassword,
   validateCreateWishlist,
   validateGiftInput,
+  validateGiverClaim,
   validateLogin,
   validateRegister,
   validateStatusUpdate,
@@ -78,6 +81,34 @@ describe("wishlist surprise masking, auth & validation", () => {
     expect(verifySessionToken(token)).toBe("user-123");
     expect(verifySessionToken(`${token}tampered`)).toBeNull();
     expect(verifySessionToken("invalid")).toBeNull();
+  });
+
+  it("signs and verifies giver session tokens", () => {
+    const token = signGiverTokens(["share-1", "share-2"]);
+    expect(verifyGiverTokens(token)).toEqual(["share-1", "share-2"]);
+    expect(verifyGiverTokens(`${token}tampered`)).toEqual([]);
+  });
+
+  it("validates giver claim input (email, phone, password)", () => {
+    expect(
+      "errors" in
+        validateGiverClaim({
+          email: "maksym@example.com",
+          phone: "",
+          password: "secretPassword",
+        })
+    ).toBe(true);
+
+    const valid = validateGiverClaim({
+      email: "Maksym@Example.com",
+      phone: "067 123-45-67",
+      password: "secretPassword",
+    });
+    expect("data" in valid).toBe(true);
+    if ("data" in valid) {
+      expect(valid.data.email).toBe("maksym@example.com");
+      expect(valid.data.phone).toBe("+380671234567");
+    }
   });
 
   it("validates valid and invalid payloads", () => {

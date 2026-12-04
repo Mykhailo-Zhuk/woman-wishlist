@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, isNull, ne } from "drizzle-orm";
 import type { AppDatabase } from "@/db";
 import {
   gifts,
@@ -14,6 +14,7 @@ import type {
   ChangePasswordInput,
   CreateWishlistInput,
   GiftInput,
+  GiverClaimInput,
   LoginInput,
   RegisterInput,
   UpdateGiftStatusInput,
@@ -32,13 +33,28 @@ export type OwnerGiftView = Omit<Gift, "reservedByNote"> & {
 };
 
 export interface OwnerWishlistView {
-  wishlist: Wishlist;
+  wishlist: Omit<
+    Wishlist,
+    "giverEmail" | "giverPhone" | "giverPasswordHash"
+  >;
   gifts: OwnerGiftView[];
 }
 
 export interface GiverWishlistView {
-  wishlist: Omit<Wishlist, "editToken">;
+  wishlist: Omit<
+    Wishlist,
+    "editToken" | "giverEmail" | "giverPhone" | "giverPasswordHash"
+  >;
+  isDemo: boolean;
   gifts: Gift[];
+}
+
+export interface GiverAccessGateInfo {
+  isDemo: boolean;
+  claimed: boolean;
+  title: string;
+  ownerName: string;
+  partnerName: string | null;
 }
 
 function generateToken(): string {
@@ -259,6 +275,10 @@ export async function createWishlist(
     occasionNote: input.occasionNote ?? null,
     editToken: generateToken(),
     shareToken: generateToken(),
+    giverEmail: null,
+    giverPhone: null,
+    giverPasswordHash: null,
+    giverClaimedAt: null,
     createdAt: now,
   };
 
@@ -284,10 +304,130 @@ export async function getWishlistForOwner(
     .where(eq(gifts.wishlistId, wishlist.id))
     .orderBy(desc(gifts.priority), desc(gifts.createdAt));
 
+  const {
+    giverEmail: _ge,
+    giverPhone: _gp,
+    giverPasswordHash: _gh,
+    ...safeWishlist
+  } = wishlist;
+  void _ge;
+  void _gp;
+  void _gh;
+
   return {
-    wishlist,
+    wishlist: safeWishlist,
     gifts: items.map(maskGiftForOwner),
   };
+}
+
+export async function getGiverAccessInfo(
+  db: AppDatabase,
+  shareToken: string
+): Promise<GiverAccessGateInfo | null> {
+  const [wishlist] = await db
+    .select({
+      shareToken: wishlists.shareToken,
+      title: wishlists.title,
+      ownerName: wishlists.ownerName,
+      partnerName: wishlists.partnerName,
+      giverClaimedAt: wishlists.giverClaimedAt,
+    })
+    .from(wishlists)
+    .where(eq(wishlists.shareToken, shareToken))
+    .limit(1);
+
+  if (!wishlist) return null;
+
+  return {
+    isDemo: wishlist.shareToken === DEMO_SHARE_TOKEN,
+    claimed: Boolean(wishlist.giverClaimedAt),
+    title: wishlist.title,
+    ownerName: wishlist.ownerName,
+    partnerName: wishlist.partnerName,
+  };
+}
+
+export async function claimGiverAccess(
+  db: AppDatabase,
+  shareToken: string,
+  input: GiverClaimInput
+): Promise<{ ok: true } | { error: "NOT_FOUND" | "ALREADY_CLAIMED" }> {
+  const [wishlist] = await db
+    .select({
+      id: wishlists.id,
+      giverClaimedAt: wishlists.giverClaimedAt,
+    })
+    .from(wishlists)
+    .where(eq(wishlists.shareToken, shareToken))
+    .limit(1);
+
+  if (!wishlist) {
+    return { error: "NOT_FOUND" };
+  }
+  if (wishlist.giverClaimedAt) {
+    return { error: "ALREADY_CLAIMED" };
+  }
+
+  const now = Date.now();
+  const updated = await db
+    .update(wishlists)
+    .set({
+      giverEmail: input.email,
+      giverPhone: input.phone,
+      giverPasswordHash: hashPassword(input.password),
+      giverClaimedAt: now,
+    })
+    .where(
+      and(
+        eq(wishlists.id, wishlist.id),
+        isNull(wishlists.giverClaimedAt)
+      )
+    )
+    .returning({ id: wishlists.id });
+
+  if (updated.length === 0) {
+    return { error: "ALREADY_CLAIMED" };
+  }
+
+  return { ok: true };
+}
+
+export async function verifyGiverLogin(
+  db: AppDatabase,
+  shareToken: string,
+  input: LoginInput
+): Promise<{ ok: true } | { error: "NOT_FOUND" | "NOT_CLAIMED" | "INVALID_CREDENTIALS" }> {
+  const [wishlist] = await db
+    .select({
+      giverEmail: wishlists.giverEmail,
+      giverPhone: wishlists.giverPhone,
+      giverPasswordHash: wishlists.giverPasswordHash,
+      giverClaimedAt: wishlists.giverClaimedAt,
+    })
+    .from(wishlists)
+    .where(eq(wishlists.shareToken, shareToken))
+    .limit(1);
+
+  if (!wishlist) {
+    return { error: "NOT_FOUND" };
+  }
+  if (!wishlist.giverClaimedAt || !wishlist.giverPasswordHash) {
+    return { error: "NOT_CLAIMED" };
+  }
+
+  const identifierMatches =
+    input.identifierType === "email"
+      ? wishlist.giverEmail === input.identifierValue
+      : wishlist.giverPhone === input.identifierValue;
+
+  if (
+    !identifierMatches ||
+    !verifyPassword(input.password, wishlist.giverPasswordHash)
+  ) {
+    return { error: "INVALID_CREDENTIALS" };
+  }
+
+  return { ok: true };
 }
 
 export async function getWishlistForGiver(
@@ -308,11 +448,21 @@ export async function getWishlistForGiver(
     .where(eq(gifts.wishlistId, wishlist.id))
     .orderBy(desc(gifts.priority), desc(gifts.createdAt));
 
-  const { editToken: _redacted, ...publicWishlist } = wishlist;
+  const {
+    editToken: _redacted,
+    giverEmail: _ge,
+    giverPhone: _gp,
+    giverPasswordHash: _gh,
+    ...publicWishlist
+  } = wishlist;
   void _redacted;
+  void _ge;
+  void _gp;
+  void _gh;
 
   return {
     wishlist: publicWishlist,
+    isDemo: wishlist.shareToken === DEMO_SHARE_TOKEN,
     gifts: items,
   };
 }
@@ -488,6 +638,10 @@ export async function getOrCreateDemoWishlist(
       "Список речей та вражень, які зроблять будь-який день особливим",
     editToken: DEMO_EDIT_TOKEN,
     shareToken: DEMO_SHARE_TOKEN,
+    giverEmail: null,
+    giverPhone: null,
+    giverPasswordHash: null,
+    giverClaimedAt: null,
     createdAt: now,
   };
 

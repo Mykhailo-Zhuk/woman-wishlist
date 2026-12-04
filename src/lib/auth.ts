@@ -4,6 +4,7 @@ import path from "node:path";
 import { cookies } from "next/headers";
 
 export const SESSION_COOKIE_NAME = "wl_session";
+export const GIVER_COOKIE_NAME = "wl_giver_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
 
 let cachedSecret: string | null = null;
@@ -128,4 +129,94 @@ export async function setSessionCookie(userId: string): Promise<void> {
 export async function clearSessionCookie(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE_NAME);
+}
+
+export function signGiverTokens(tokens: string[]): string {
+  const uniqueTokens = Array.from(new Set(tokens)).slice(-20);
+  const exp = Date.now() + SESSION_TTL_MS;
+  const payload = Buffer.from(
+    JSON.stringify({ tokens: uniqueTokens, exp })
+  ).toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", getAuthSecret())
+    .update(payload)
+    .digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+export function verifyGiverTokens(rawToken: string): string[] {
+  const parts = rawToken.split(".");
+  if (parts.length !== 2) return [];
+  const [payload, sig] = parts;
+  if (!payload || !sig) return [];
+
+  const expectedSig = crypto
+    .createHmac("sha256", getAuthSecret())
+    .update(payload)
+    .digest("base64url");
+
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (
+    sigBuf.length !== expectedBuf.length ||
+    !crypto.timingSafeEqual(sigBuf, expectedBuf)
+  ) {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf8")
+    ) as { tokens?: unknown; exp?: unknown };
+    if (
+      !Array.isArray(parsed.tokens) ||
+      typeof parsed.exp !== "number" ||
+      parsed.exp < Date.now()
+    ) {
+      return [];
+    }
+    return parsed.tokens.filter((t): t is string => typeof t === "string");
+  } catch {
+    return [];
+  }
+}
+
+export async function isGiverAuthorized(shareToken: string): Promise<boolean> {
+  const cookieStore = await cookies();
+  const raw = cookieStore.get(GIVER_COOKIE_NAME)?.value;
+  if (!raw) return false;
+  return verifyGiverTokens(raw).includes(shareToken);
+}
+
+export async function authorizeGiverToken(shareToken: string): Promise<void> {
+  const cookieStore = await cookies();
+  const raw = cookieStore.get(GIVER_COOKIE_NAME)?.value;
+  const current = raw ? verifyGiverTokens(raw) : [];
+  const nextToken = signGiverTokens([...current, shareToken]);
+  cookieStore.set(GIVER_COOKIE_NAME, nextToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: Math.floor(SESSION_TTL_MS / 1000),
+  });
+}
+
+export async function revokeGiverToken(shareToken: string): Promise<void> {
+  const cookieStore = await cookies();
+  const raw = cookieStore.get(GIVER_COOKIE_NAME)?.value;
+  const current = raw ? verifyGiverTokens(raw) : [];
+  const remaining = current.filter((t) => t !== shareToken);
+  if (remaining.length === 0) {
+    cookieStore.delete(GIVER_COOKIE_NAME);
+    return;
+  }
+  const nextToken = signGiverTokens(remaining);
+  cookieStore.set(GIVER_COOKIE_NAME, nextToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: Math.floor(SESSION_TTL_MS / 1000),
+  });
 }

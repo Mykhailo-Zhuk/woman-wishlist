@@ -31,8 +31,17 @@ CREATE TABLE IF NOT EXISTS wishlists (
   occasion_note TEXT,
   edit_token TEXT NOT NULL UNIQUE,
   share_token TEXT NOT NULL UNIQUE,
+  giver_email TEXT,
+  giver_phone TEXT,
+  giver_password_hash TEXT,
+  giver_claimed_at BIGINT,
   created_at BIGINT NOT NULL
 );
+
+ALTER TABLE wishlists ADD COLUMN IF NOT EXISTS giver_email TEXT;
+ALTER TABLE wishlists ADD COLUMN IF NOT EXISTS giver_phone TEXT;
+ALTER TABLE wishlists ADD COLUMN IF NOT EXISTS giver_password_hash TEXT;
+ALTER TABLE wishlists ADD COLUMN IF NOT EXISTS giver_claimed_at BIGINT;
 
 CREATE TABLE IF NOT EXISTS gifts (
   id TEXT PRIMARY KEY,

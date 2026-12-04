@@ -41,6 +41,10 @@ export const wishlists = pgTable("wishlists", {
   occasionNote: text("occasion_note"),
   editToken: text("edit_token").notNull().unique(),
   shareToken: text("share_token").notNull().unique(),
+  giverEmail: text("giver_email"),
+  giverPhone: text("giver_phone"),
+  giverPasswordHash: text("giver_password_hash"),
+  giverClaimedAt: bigint("giver_claimed_at", { mode: "number" }),
   createdAt: bigint("created_at", { mode: "number" }).notNull(),
 });
 
