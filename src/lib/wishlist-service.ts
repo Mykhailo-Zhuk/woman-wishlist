@@ -471,18 +471,14 @@ const DEMO_SHARE_TOKEN = "demo-olena-share";
 export async function getOrCreateDemoWishlist(
   db: AppDatabase
 ): Promise<Wishlist> {
+  const now = Date.now();
   const [existing] = await db
     .select()
     .from(wishlists)
     .where(eq(wishlists.editToken, DEMO_EDIT_TOKEN))
     .limit(1);
 
-  if (existing) {
-    return existing;
-  }
-
-  const now = Date.now();
-  const demoWishlist: Wishlist = {
+  const demoWishlist: Wishlist = existing ?? {
     id: "demo-wishlist-id",
     userId: null,
     title: "Осінньо-зимові бажання Олени",
@@ -495,7 +491,9 @@ export async function getOrCreateDemoWishlist(
     createdAt: now,
   };
 
-  await db.insert(wishlists).values(demoWishlist);
+  if (!existing) {
+    await db.insert(wishlists).values(demoWishlist).onConflictDoNothing();
+  }
 
   const demoGifts: Gift[] = [
     {
@@ -588,8 +586,98 @@ export async function getOrCreateDemoWishlist(
       createdAt: now - 600_000,
       updatedAt: now - 86_400_000 * 3,
     },
+    {
+      id: "demo-gift-6",
+      wishlistId: demoWishlist.id,
+      title: "Стайлер Dyson Airwrap Complete Long",
+      kind: "product",
+      category: "Техніка",
+      price: 22900,
+      currency: "UAH",
+      url: "https://www.dyson.com",
+      imageUrl: null,
+      priority: "high",
+      note: "Версія Long у кольорі Ceramic Pop або Strawberry Bronze.",
+      status: "available",
+      reservedByNote: null,
+      giftedAt: null,
+      createdAt: now - 150_000,
+      updatedAt: now - 150_000,
+    },
+    {
+      id: "demo-gift-7",
+      wishlistId: demoWishlist.id,
+      title: "Ароматична свічка Diptyque Baies (190 г)",
+      kind: "product",
+      category: "Дім",
+      price: 3100,
+      currency: "UAH",
+      url: null,
+      imageUrl: null,
+      priority: "normal",
+      note: "Класична чорна або прозора скляна баночка з ароматом чорної смородини та троянди.",
+      status: "available",
+      reservedByNote: null,
+      giftedAt: null,
+      createdAt: now - 120_000,
+      updatedAt: now - 120_000,
+    },
+    {
+      id: "demo-gift-8",
+      wishlistId: demoWishlist.id,
+      title: "Шовкова піжама кольору шампань",
+      kind: "product",
+      category: "Одяг",
+      price: 4800,
+      currency: "UAH",
+      url: null,
+      imageUrl: null,
+      priority: "high",
+      note: "Розмір S, 100% натуральний шовк, комплект із сорочкою на ґудзиках і шортами або брюками.",
+      status: "available",
+      reservedByNote: null,
+      giftedAt: null,
+      createdAt: now - 90_000,
+      updatedAt: now - 90_000,
+    },
+    {
+      id: "demo-gift-9",
+      wishlistId: demoWishlist.id,
+      title: "Портретна фотосесія у світлій студії (1 година)",
+      kind: "service",
+      category: "Враження",
+      price: 5500,
+      currency: "UAH",
+      url: null,
+      imageUrl: null,
+      priority: "normal",
+      note: "Можна разом або індивідуальну з макіяжем і зачіскою.",
+      status: "available",
+      reservedByNote: null,
+      giftedAt: null,
+      createdAt: now - 60_000,
+      updatedAt: now - 60_000,
+    },
+    {
+      id: "demo-gift-10",
+      wishlistId: demoWishlist.id,
+      title: "Тонкий браслет-ланцюжок із перлиною",
+      kind: "product",
+      category: "Прикраси",
+      price: 3400,
+      currency: "UAH",
+      url: null,
+      imageUrl: null,
+      priority: "normal",
+      note: "Довжина 16.5 см, жовте золото або позолочене срібло.",
+      status: "gifted",
+      reservedByNote: null,
+      giftedAt: now - 86_400_000 * 7,
+      createdAt: now - 700_000,
+      updatedAt: now - 86_400_000 * 7,
+    },
   ];
 
-  await db.insert(gifts).values(demoGifts);
+  await db.insert(gifts).values(demoGifts).onConflictDoNothing();
   return demoWishlist;
 }

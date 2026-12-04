@@ -54,6 +54,7 @@ export default function HomePage() {
   const [created, setCreated] = useState<CreatedWishlist | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [demoLoading, setDemoLoading] = useState(false);
+  const [demoError, setDemoError] = useState<string | null>(null);
   const [demoTokens, setDemoTokens] = useState<{
     editToken: string;
     shareToken: string;
@@ -130,6 +131,7 @@ export default function HomePage() {
 
   async function handleOpenDemo() {
     setDemoLoading(true);
+    setDemoError(null);
     try {
       const res = await fetch("/api/wishlists/demo");
       const data = await res.json();
@@ -138,7 +140,11 @@ export default function HomePage() {
           editToken: data.editToken,
           shareToken: data.shareToken,
         });
+      } else {
+        setDemoError(data.error ?? "Не вдалося відкрити демо-вішліст");
       }
+    } catch {
+      setDemoError("Помилка мережі при завантаженні демо-вішліста");
     } finally {
       setDemoLoading(false);
     }
@@ -250,6 +256,15 @@ export default function HomePage() {
                 дійсно хочеться отримати. Надішліть йому одне посилання — він
                 зможе потайки обрати подарунок і відмітити, коли його подарує.
               </p>
+
+              {demoError ? (
+                <div
+                  role="alert"
+                  className="mt-6 rounded-2xl border border-[#E5B8AF] bg-[#FDF2EF] px-4 py-3 text-xs text-[#9A3B26]"
+                >
+                  {demoError}
+                </div>
+              ) : null}
 
               {demoTokens ? (
                 <div className="mt-8 rounded-2xl border border-[#D8CEC0] bg-white p-5 shadow-xs">

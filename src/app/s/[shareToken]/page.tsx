@@ -388,7 +388,7 @@ function GiverWishlistContent() {
                         >
                           Ваша приватна нотатка
                         </label>
-                        <div className="mt-1.5 flex gap-2">
+                        <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
                           <input
                             id={`note-${gift.id}`}
                             type="text"
@@ -400,7 +400,7 @@ function GiverWishlistContent() {
                               }))
                             }
                             placeholder="Напр.: Замовив, приїде у п'ятницю"
-                            className="flex-1 rounded-lg border border-[#E4D3B5] bg-white px-2.5 py-1.5 text-xs text-[#1C1917] placeholder:text-[#A59885] focus:border-[#926227] focus:outline-none"
+                            className="w-full min-w-0 rounded-lg border border-[#E4D3B5] bg-white px-2.5 py-1.5 text-xs text-[#1C1917] placeholder:text-[#A59885] focus:border-[#926227] focus:outline-none sm:flex-1"
                           />
                           <button
                             type="button"
@@ -412,11 +412,23 @@ function GiverWishlistContent() {
                                 noteDrafts[gift.id] ?? ""
                               )
                             }
-                            className="rounded-lg bg-[#926227] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#7A511F] disabled:opacity-60"
+                            className="w-full shrink-0 rounded-lg bg-[#926227] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#7A511F] disabled:opacity-60 sm:w-auto"
                           >
                             {savedNoteId === gift.id ? "Збережено" : "Зберегти"}
                           </button>
                         </div>
+                      </div>
+                    ) : null}
+
+                    {/* Saved Private Note for Gifted */}
+                    {isGifted && gift.reservedByNote ? (
+                      <div className="mt-4 rounded-xl border border-[#D4E2D8] bg-[#F4F8F5] p-3">
+                        <span className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#3F624D]">
+                          Ваша приватна нотатка
+                        </span>
+                        <p className="mt-1 break-words text-xs leading-relaxed text-[#33463A]">
+                          {gift.reservedByNote}
+                        </p>
                       </div>
                     ) : null}
 

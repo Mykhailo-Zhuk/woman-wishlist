@@ -20,7 +20,7 @@ export function WishlistHeader({ roleLabel, rightSlot }: WishlistHeaderProps) {
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#D8CEC0] bg-[#F2ECE3] text-[#B4533C] sm:h-8 sm:w-8">
               <Gift className="h-3.5 w-3.5 stroke-[1.75] sm:h-4 sm:w-4" />
             </span>
-            <span className="truncate font-serif text-lg font-semibold tracking-tight sm:text-2xl">
+            <span className="hidden truncate font-serif text-lg font-semibold tracking-tight sm:inline sm:text-2xl">
               Бажання
             </span>
           </Link>
